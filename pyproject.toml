@@ -1,0 +1,20 @@
+[project]
+name = "databox-ica-withdraws"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "databox-connector",
+    "fastexcel>=0.15.1",
+    "pandas>=2.3.2",
+    "polars>=1.33.0",
+    "pyarrow>=21.0.0",
+    "sqlalchemy>=2.0.43",
+    "sqlconnector",
+    "xlsxwriter>=3.2.5",
+]
+
+[tool.uv.sources]
+sqlconnector = { git = "https://github.com/Daniel-Ross/sql_connector.git" }
+databox-connector = { git = "https://github.com/Daniel-Ross/databox_connector.git" }
