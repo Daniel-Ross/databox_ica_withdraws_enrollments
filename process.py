@@ -1,39 +1,35 @@
 import polars as pl
 from sqlconnector.connector import create_connections
 from sqlalchemy.exc import IntegrityError
+from datetime import datetime
+
+today_str = datetime.today().date().isoformat()
 
 CONNECTIONS = create_connections()
-WITHDRAW_STATUSES = ["WITHDRAWN", "WITHDRAWN_OWES_PAYMENT", "WITHDRAWN_GRACE"]
 
 staging_engine = CONNECTIONS["staging"]
 
 
 def main():
-    # TODO: The students file name will be different than 2024_students.xlsx
-    students = pl.read_excel("data_in/2024_students.xlsx")
-    students.columns = [col.lower() for col in students.columns]
-    students = students.with_columns(datewithdrew=pl.col("datewithdrew").dt.date())
-
-    withdraws_by_status_grade = students.group_by(["datewithdrew", "status", "gradelevel"]).agg(
+    enrollments = pl.read_excel("data_in/enrollment_withdraws.xlsx")
+    enrollments.columns = [col.lower() for col in enrollments.columns]
+    enrollments = enrollments.with_columns(
+        startdate=pl.col("startdate").dt.date(), exitdate=pl.col("exitdate").dt.date()
+    )
+    withdraws_by_date_by_status = enrollments.group_by(["exitdate", "status"]).agg(
         pl.col("studentindex").count().alias("count")
     )
-    withdraws_by_status_grade.columns = [col.lower() for col in withdraws_by_status_grade.columns]
-    withdraws_by_status_grade = withdraws_by_status_grade.with_columns(
-        db_key=pl.concat_str(
-            [
-                pl.col("datewithdrew").dt.to_string(),
-                pl.col("status"),
-                pl.col("gradelevel").cast(pl.String),
-            ],
-            separator="-",
-        )
+    withdraws_by_date_by_status = withdraws_by_date_by_status.with_columns(
+        db_key=pl.concat_str(pl.col("exitdate"), pl.col("status")),
+        recorded_date=pl.lit(today_str),
+        exitdate=pl.col("exitdate").dt.to_string(),
     )
 
     with staging_engine.begin() as conn:
         try:
-            withdraws_by_status_grade.write_database(
+            withdraws_by_date_by_status.write_database(
                 connection=conn,
-                table_name="dbo.hldata_ica_withdraws_students",
+                table_name="dbo.hldata_ica_withdraws_enrollments_status",
                 if_table_exists="append",
             )
         except IntegrityError:

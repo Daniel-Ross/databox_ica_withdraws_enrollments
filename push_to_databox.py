@@ -10,18 +10,19 @@ CONNECTIONS = create_connections()
 staging_engine = CONNECTIONS["staging"]
 
 with staging_engine.begin() as conn:
-    total_withdraws_query = """
-    select cast(datewithdrew as varchar), sum([count]) as count
-    from dbo.hldata_ica_withdraws_students
-    group by datewithdrew;
+    withdraws_by_status_query = """
+    select exitdate,
+    status,
+    count
+    from dbo.hldata_ica_withdraws_enrollments_status
     """
-    total_withdraws = pl.read_database(connection=conn, query=total_withdraws_query)
-    total_withdraws_records = dict(total_withdraws.iter_rows())
-    total_withdraws_entries = create_databox_records(
-        databox_dict=total_withdraws_records, metric_name="ica_withdraws_students_all"
-    )
-    data_to_push = {"withdraws_students_all": total_withdraws_entries}
-    for name, frame in data_to_push.items():
-        print(f"Pushing {name}")
-        push_data(frame)
+    withdraws_by_status = pl.read_database(connection=conn, query=withdraws_by_status_query)
+    # total_withdraws_records = dict(total_withdraws.iter_rows())
+    # total_withdraws_entries = create_databox_records(
+    #     databox_dict=total_withdraws_records, metric_name="ica_withdraws_students_all"
+    # )
+    # data_to_push = {"withdraws_students_all": total_withdraws_entries}
+    # for name, frame in data_to_push.items():
+    #     print(f"Pushing {name}")
+    #     push_data(frame)
     print("Done")
