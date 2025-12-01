@@ -24,12 +24,11 @@ def main():
         recorded_date=pl.lit(today_str),
         exitdate=pl.col("exitdate").dt.to_string(),
     )
-
     with staging_engine.begin() as conn:
         try:
             withdraws_by_date_by_status.write_database(
                 connection=conn,
-                table_name="dbo.hldata_ica_withdraws_enrollments_status",
+                table_name="dbo.hldata_ica_enrollments_exits_status",
                 if_table_exists="append",
             )
         except IntegrityError:
