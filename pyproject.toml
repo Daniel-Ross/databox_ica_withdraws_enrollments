@@ -7,6 +7,7 @@ requires-python = ">=3.13"
 dependencies = [
     "databox-connector",
     "fastexcel>=0.15.1",
+    "genius-sftp",
     "pandas>=2.3.2",
     "polars>=1.33.0",
     "pyarrow>=21.0.0",
@@ -18,3 +19,4 @@ dependencies = [
 [tool.uv.sources]
 sqlconnector = { git = "https://github.com/Daniel-Ross/sql_connector.git" }
 databox-connector = { git = "https://github.com/Daniel-Ross/databox_connector.git" }
+genius-sftp = { path = "../genius_sftp" }

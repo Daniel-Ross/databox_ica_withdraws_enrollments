@@ -2,6 +2,7 @@ import polars as pl
 from sqlconnector.connector import create_connections
 from sqlalchemy.exc import IntegrityError
 from datetime import datetime
+from genius_sftp import retrieve_file_data
 
 today_str = datetime.today().date().isoformat()
 
@@ -11,10 +12,15 @@ staging_engine = CONNECTIONS["staging"]
 
 
 def main():
-    enrollments = pl.read_excel("data_in/enrollment_withdraws.xlsx")
+    files = {"enrollment_exits.csv": "enrollment_exits"}
+    data = retrieve_file_data(files)
+    enrollments = data["enrollment_exits"]
+    # enrollments = pl.read_excel("data_in/enrollment_withdraws.xlsx")
     enrollments.columns = [col.lower() for col in enrollments.columns]
     enrollments = enrollments.with_columns(
-        startdate=pl.col("startdate").dt.date(), exitdate=pl.col("exitdate").dt.date()
+        # startdate=pl.col("startdate").dt.date(), exitdate=pl.col("exitdate").dt.date(),
+        startdate=pl.col("startdate").str.to_datetime("%m/%d/%Y %I:%M:%S %p").dt.date(),
+        exitdate=pl.col("exitdate").str.to_datetime("%m/%d/%Y %I:%M:%S %p").dt.date(),
     )
     withdraws_by_date_by_status = enrollments.group_by(["exitdate", "status"]).agg(
         pl.col("studentindex").count().alias("count")
