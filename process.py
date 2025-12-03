@@ -1,8 +1,9 @@
-import polars as pl
-from sqlconnector.connector import create_connections
-from sqlalchemy.exc import IntegrityError
 from datetime import datetime
+
+import polars as pl
 from genius_sftp import retrieve_file_data
+from sqlalchemy.exc import IntegrityError
+from sqlconnector.connector import create_connections
 
 today_str = datetime.today().date().isoformat()
 
@@ -30,6 +31,8 @@ def main():
         recorded_date=pl.lit(today_str),
         exitdate=pl.col("exitdate").dt.to_string(),
     )
+    # TODO: Remove any lines with any nulls
+    withdraws_by_date_by_status = withdraws_by_date_by_status.drop_nulls()
     with staging_engine.begin() as conn:
         try:
             withdraws_by_date_by_status.write_database(
@@ -37,8 +40,9 @@ def main():
                 table_name="dbo.hldata_ica_enrollments_exits_status",
                 if_table_exists="append",
             )
-        except IntegrityError:
+        except IntegrityError as e:
             print("Integrity problem. Do one or more records already exist?")
+            print(f"{e}")
     print("Done")
 
 
